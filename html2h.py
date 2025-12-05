@@ -1,17 +1,41 @@
-from pathlib import Path
-Import("env")
+import os
 
-project_dir = Path(env["PROJECT_DIR"])
-web_dir = project_dir / "web"
+SRC = "www/index.html"
+DST = "include/web_ui.h"
 
-# output folder where generated headers go
-include_dir = project_dir / "include" / "web"
+print(">>> [html2h] Script loaded")
 
-include_dir.mkdir(parents=True, exist_ok=True)
+def generate_header():
+    with open(SRC, "r", encoding="utf-8") as f:
+        lines = f.read().split("\n")
 
-for html_file in web_dir.glob("*.html"):
-    h_name = include_dir / (html_file.stem + ".h")
-    content = html_file.read_text(encoding="utf-8")
+    out = "static const char WEB_UI[] =\n"
+    for line in lines:
+        escaped = line.replace("\\", "\\\\").replace('"', '\\"')
+        out += "    \"{}\\n\"\n".format(escaped)
+    out += ";\n"
+    return "// AUTO-GENERATED — DO NOT EDIT\n\n" + out
 
-    env.Execute(f'echo "const char* {html_file.stem}_html = R\"({content})\";" > {h_name}')
-    print(f"[html2h] Generated {h_name}")
+
+if not os.path.exists(SRC):
+    print(">>> [html2h] ERROR: www/index.html not found")
+else:
+    new_content = generate_header()
+
+    # If web_ui.h exists, compare
+    if os.path.exists(DST):
+        with open(DST, "r", encoding="utf-8") as f:
+            old_content = f.read()
+
+        if old_content == new_content:
+            print(">>> [html2h] No change in HTML → skipping generation")
+        else:
+            with open(DST, "w", encoding="utf-8") as f:
+                f.write(new_content)
+            print(">>> [html2h] Updated:", DST)
+
+    else:
+        # File doesn't exist → create it
+        with open(DST, "w", encoding="utf-8") as f:
+            f.write(new_content)
+        print(">>> [html2h] Generated:", DST)

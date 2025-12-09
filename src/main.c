@@ -316,7 +316,6 @@ static esp_err_t set_post_handler(httpd_req_t *req) {
 /* /api/set_custom used by your "Apply Custom" button (this will only update per-stripe params) */
 static esp_err_t set_custom_get_handler(httpd_req_t *req) {
     // expects c0..c5 as query params or more complex values depending on your UI (we adapt to your UI)
-    char buf[64];
     bool any = false;
     xSemaphoreTake(stripes_mutex, portMAX_DELAY);
     for (int i = 0; i < NUM_STRIPES; ++i) {

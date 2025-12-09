@@ -6,7 +6,7 @@
 <title>🎄 Xmas Tree Lights Controller</title>
 
 <style>
-/* Keep your original styling (preserved); only snowfall CSS adjusted here */
+/* Keep your original styling (preserved); only a few targeted CSS additions */
 :root{
   --bg-top: #021428;
   --bg-bottom: #052a1f;
@@ -21,7 +21,44 @@ body {
   overflow:auto;
 }
 
-/* Logo */
+/* ---------- CENTERED CHRISTMAS TREE (three-tier silhouette) ---------- */
+.tree {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 3; /* behind UI (UI has z-index:30) */
+  width: 42vw;
+  max-width: 520px;
+  opacity: 0.06;
+}
+
+/* Triangles using borders; sizes make top<mid<bottom */
+.tree .tri {
+  width: 0;
+  height: 0;
+  margin: 0 auto;
+  border-left: 10vw solid transparent;
+  border-right: 10vw solid transparent;
+  border-bottom: 12vw solid rgba(255,255,255,0.12);
+  filter: blur(0.2px);
+}
+.tree .tri.t1 { transform: scale(0.55); margin-bottom: -2.6vw; }
+.tree .tri.t2 { transform: scale(0.78); margin-bottom: -3.2vw; }
+.tree .tri.t3 { transform: scale(1.0); margin-bottom: 0; }
+
+/* trunk */
+.tree .trunk {
+  width: 5vw;
+  height: 6vw;
+  background: rgba(0,0,0,0.25);
+  margin: 0 auto;
+  border-radius: 4px;
+  transform: translateY(-1vw);
+}
+
+/* Logo: force white rendering using a filter, non-destructive */
 img.logo {
   position: absolute;
   right: 18px;
@@ -31,6 +68,8 @@ img.logo {
   z-index:40;
   pointer-events:none;
   opacity: 0.98;
+  /* Force black->white; harmless for white SVG too */
+  filter: invert(1) brightness(2);
 }
 
 /* Snowfall: fall via 'top' animation, sway via transform */
@@ -50,8 +89,8 @@ img.logo {
 
 /* Vertical fall uses 'top' property - does not conflict with transform */
 @keyframes fall {
-  0% { top: -10vh; }
-  100% { top: 110vh; }
+  0% { top: -10vh; transform: translateY(0); }
+  100% { top: 110vh; transform: translateY(0); }
 }
 
 /* Horizontal sway uses transform translateX */
@@ -89,8 +128,15 @@ select, input[type="number"], input[type="range"] { padding:6px 8px; border-radi
 </style>
 </head>
 <body>
-  <!-- background tree silhouette kept as in your file -->
-  <!-- logo (served from /logo.svg, embedded by html2h.py) -->
+  <!-- Centered tree (three tiers) -->
+  <div class="tree" aria-hidden="true">
+    <div class="tri t1"></div>
+    <div class="tri t2"></div>
+    <div class="tri t3"></div>
+    <div class="trunk"></div>
+  </div>
+
+  <!-- logo (served from /logo.svg embedded by html2h.py) -->
   <img class="logo" src="/logo.svg" alt="logo">
 
   <div class="ui" role="main" aria-label="Xmas Tree Lights Controller">
@@ -298,8 +344,15 @@ document.addEventListener('DOMContentLoaded', ()=>{
   const speedSlider = document.getElementById('speed');
   const speedVal = document.getElementById('speedVal');
   speedSlider.addEventListener('input', ()=> speedVal.innerText = speedSlider.value + '%');
+
+  /* --- PREVENT OVERWRITE: mark UI as locked while user interacts with the slider --- */
+  function lockShort() { uiLockUntil = nowMs() + 1500; }
+  speedSlider.addEventListener('mousedown', lockShort);
+  speedSlider.addEventListener('touchstart', lockShort);
+  speedSlider.addEventListener('pointerdown', lockShort);
+
+  /* change event sends update (but only if not custom mode) */
   speedSlider.addEventListener('change', ()=>{
-    // ignore speed change when in custom mode
     if (document.getElementById('modeSelect').value !== 'custom') {
       sendSettings({ mode: document.getElementById('modeSelect').value, speed: speedSlider.value });
     }
@@ -359,7 +412,10 @@ function refreshStatus() {
     .catch(e => { /* ignore transient errors */ });
 }
 
-/* SNOW: create flakes that fall vertically and sway via transform */
+/* SNOW: create flakes that fall vertically and sway via transform
+   NOTE: flakes are created once and left to CSS animation (no removal/recreate).
+   This prevents disappearance due to timing jitter caused by device load.
+*/
 (function createSnow(){
   const n = 40;
   for (let i=0;i<n;i++) {
@@ -376,21 +432,7 @@ function refreshStatus() {
     el.style.animationDuration = fallDuration + 's, ' + swayDuration + 's';
     el.innerText = '❆';
     document.body.appendChild(el);
-
-    // periodically refresh flakes to keep them falling continuously
-    setTimeout(() => {
-      el.remove();
-      const e2 = document.createElement('div');
-      e2.className = 'snowflake';
-      e2.style.left = (Math.random()*100) + 'vw';
-      e2.style.fontSize = size + 'px';
-      e2.style.opacity = el.style.opacity;
-      e2.style.animationDelay = '0s, 0s';
-      e2.style.animationDuration = fallDuration + 's, ' + swayDuration + 's';
-      e2.innerText = '❆';
-      document.body.appendChild(e2);
-      setTimeout(()=>e2.remove(), (fallDuration+1)*1000);
-    }, (fallDuration + delay + 1) * 1000);
+    // DO NOT remove or recreate flakes here; let CSS animation loop forever.
   }
 })();
 </script>

@@ -14,6 +14,14 @@
   --accent: #ffd47a;
   --text: #eef8ff;
   --muted: #9fc2e6;
+  
+  /* --- NEW: LED Colors --- */
+  --l1: #ff3b30; /* Red */
+  --l2: #ff9500; /* Orange */
+  --l3: #ffcc00; /* Yellow */
+  --l4: #4cd964; /* Green */
+  --l5: #007aff; /* Blue */
+  --l6: #af52de; /* Purple */
 }
 html,body { height:100%; margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; color:var(--text); }
 body {
@@ -31,7 +39,7 @@ body {
   z-index: 3; /* behind UI (UI has z-index:30) */
   width: 42vw;
   max-width: 520px;
-  opacity: 0.06;
+  opacity: 1; /* Changed from 0.06 to 1 to ensure lights are visible, applied opacity to children instead if needed, but here we need container visible */
 }
 
 /* Triangles using borders; sizes make top<mid<bottom */
@@ -41,7 +49,7 @@ body {
   margin: 0 auto;
   border-left: 10vw solid transparent;
   border-right: 10vw solid transparent;
-  border-bottom: 12vw solid rgba(255,255,255,0.5);
+  border-bottom: 12vw solid rgba(255,255,255,0.06); /* Adjusted opacity here to match original feel */
   filter: blur(0.2px);
 }
 .tree .tri.t1 { transform: scale(0.55); margin-bottom: -5.2vw; }
@@ -52,11 +60,59 @@ body {
 .tree .trunk {
   width: 5vw;
   height: 6vw;
-  background: rgba(0,0,0,0.5);
+  background: rgba(0,0,0,0.25); /* Adjusted opacity here */
   margin: 0 auto;
   border-radius: 4px;
   transform: translateY(-1vw);
 }
+
+/* --- NEW: LIGHT VISUALIZATION STYLES --- */
+#tree-lights {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  z-index: 4;
+}
+
+.light {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  transition: opacity 0.2s;
+  opacity: 0.2; /* Default off/dim state */
+}
+
+/* Active state with Glow */
+.light.on {
+  opacity: 1;
+  box-shadow: 0 0 8px currentColor, 0 0 16px currentColor;
+}
+
+/* Colors */
+.light.c1 { background-color: var(--l1); color: var(--l1); top: 18%; left: 49%; } /* Top tip */
+.light.c2 { background-color: var(--l2); color: var(--l2); top: 32%; left: 42%; } /* Top left */
+.light.c3 { background-color: var(--l3); color: var(--l3); top: 40%; left: 56%; } /* Mid right */
+.light.c4 { background-color: var(--l4); color: var(--l4); top: 52%; left: 36%; } /* Mid left */
+.light.c5 { background-color: var(--l5); color: var(--l5); top: 62%; left: 61%; } /* Bot right */
+.light.c6 { background-color: var(--l6); color: var(--l6); top: 78%; left: 45%; } /* Bot center */
+
+/* Animations */
+@keyframes blinkAnim { 0%, 100% { opacity: 1; box-shadow: 0 0 8px currentColor; } 50% { opacity: 0.1; box-shadow: none; } }
+@keyframes twinkleAnim { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; box-shadow: 0 0 10px currentColor; } }
+
+.light.anim-blink { animation: blinkAnim 1s infinite; }
+.light.anim-twinkle { animation: twinkleAnim 2s infinite ease-in-out; }
+
+/* Chase delays */
+.light.anim-chase { animation: blinkAnim 1s infinite; }
+.light.anim-chase[data-i="0"] { animation-delay: 0s; }
+.light.anim-chase[data-i="1"] { animation-delay: 0.15s; }
+.light.anim-chase[data-i="2"] { animation-delay: 0.3s; }
+.light.anim-chase[data-i="3"] { animation-delay: 0.45s; }
+.light.anim-chase[data-i="4"] { animation-delay: 0.6s; }
+.light.anim-chase[data-i="5"] { animation-delay: 0.75s; }
+/* --- END LIGHT STYLES --- */
+
 
 /* Logo: force white rendering using a filter, non-destructive */
 img.logo {
@@ -126,15 +182,22 @@ select, input[type="number"], input[type="range"] { padding:6px 8px; border-radi
 </style>
 </head>
 <body>
-  <!-- Centered tree (three tiers) -->
   <div class="tree" aria-hidden="true">
     <div class="tri t1"></div>
     <div class="tri t2"></div>
     <div class="tri t3"></div>
     <div class="trunk"></div>
+    
+    <div id="tree-lights">
+      <div class="light c1" data-i="0"></div>
+      <div class="light c2" data-i="1"></div>
+      <div class="light c3" data-i="2"></div>
+      <div class="light c4" data-i="3"></div>
+      <div class="light c5" data-i="4"></div>
+      <div class="light c6" data-i="5"></div>
+    </div>
   </div>
 
-  <!-- logo (served from /logo.svg embedded by html2h.py) -->
   <img class="logo" src="/logo.svg" alt="logo">
 
   <div class="ui" role="main" aria-label="Xmas Tree Lights Controller">
@@ -311,6 +374,70 @@ function sendSettings(payload) {
     .catch(e => console.warn('set error', e));
 }
 
+/* NEW: Update light visualization */
+function updateLights(status) {
+  const lights = document.querySelectorAll('.light');
+  if (!lights.length) return;
+
+  const mode = status.mode || 'steady';
+  const spd = status.speed || 50;
+  const isOn = status.global_on;
+
+  // Calculate animation duration based on speed (higher speed = faster/lower duration)
+  // Base 100% speed -> 0.5s duration, 1% speed -> 5s duration roughly
+  const duration = (250 / Math.max(1, spd)) + 's'; 
+
+  lights.forEach((l, i) => {
+    // Reset classes
+    l.className = `light c${i+1}`;
+    l.style.animationDuration = duration;
+    l.style.opacity = ''; // reset inline opacity
+
+    if (!isOn) {
+      l.style.opacity = 0;
+      return;
+    }
+
+    if (mode === 'steady') {
+      l.classList.add('on');
+    }
+    else if (mode === 'blink_all') {
+      l.classList.add('anim-blink');
+    }
+    else if (mode === 'chase') {
+      l.classList.add('anim-chase');
+      // Chase needs faster base speed usually, scaling custom delay logic if needed
+      l.style.animationDuration = (150 / Math.max(1, spd)) + 's';
+    }
+    else if (mode === 'fade') {
+      // Simulate fade with a slow blink
+      l.classList.add('anim-blink');
+      l.style.animationDuration = (400 / Math.max(1, spd)) + 's';
+    }
+    else if (mode === 'twinkle') {
+      l.classList.add('anim-twinkle');
+      // Randomize duration slightly for twinkle
+      l.style.animationDuration = (200 / Math.max(1, spd)) + (Math.random()) + 's';
+    }
+    else if (mode === 'custom' && status.custom && status.custom[i]) {
+      const c = status.custom[i];
+      if (c.mode === 'off') {
+        l.style.opacity = 0.1;
+      } else if (c.mode === 'on') {
+        l.classList.add('on');
+        l.style.opacity = (c.params.maxb / 100) || 1;
+      } else if (c.mode === 'blink' || c.mode === 'glow') {
+        l.classList.add('anim-blink');
+        // If custom freq is available, use it roughly
+        if (c.params.freq) {
+            l.style.animationDuration = (1 / c.params.freq) + 's';
+        }
+        l.style.opacity = (c.params.maxb / 100) || 1;
+      }
+    }
+  });
+}
+
 /* Apply custom button handler */
 document.addEventListener('DOMContentLoaded', ()=>{
   // Build stripes UI from your original structure
@@ -407,6 +534,9 @@ function refreshStatus() {
           else params.classList.add('hidden');
         }
       }
+      
+      // NEW: Visual update
+      updateLights(json);
     })
     .catch(e => { /* ignore transient errors */ });
 }
@@ -437,5 +567,3 @@ function refreshStatus() {
 </script>
 </body>
 </html>
-
-

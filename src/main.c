@@ -313,6 +313,49 @@ static esp_err_t set_post_handler(httpd_req_t *req) {
     return httpd_resp_sendstr(req, "OK");
 }
 
+/* /api/set?mode=xxx&speed=NN  — GET compatibility wrapper for old UI */
+static esp_err_t set_get_handler(httpd_req_t *req)
+{
+    int qlen = httpd_req_get_url_query_len(req);
+    if (qlen <= 0) {
+        httpd_resp_sendstr(req, "NOCHANGE");
+        return ESP_OK;
+    }
+
+    char *q = malloc(qlen + 1);
+    if (!q) return httpd_resp_send_500(req);
+    if (httpd_req_get_url_query_str(req, q, qlen + 1) != ESP_OK) {
+        free(q);
+        return httpd_resp_send_500(req);
+    }
+
+    char val[32];
+
+    xSemaphoreTake(stripes_mutex, portMAX_DELAY);
+
+    /* handle mode=xxx */
+    if (httpd_query_key_value(q, "mode", val, sizeof(val)) == ESP_OK) {
+        strncpy(g_mode, val, sizeof(g_mode)-1);
+        g_mode[sizeof(g_mode)-1] = '\0';
+    }
+
+    /* handle speed=NN (standard modes only) */
+    if (httpd_query_key_value(q, "speed", val, sizeof(val)) == ESP_OK) {
+        int s = atoi(val);
+        if (s < 1) s = 1;
+        if (s > 100) s = 100;
+        if (strncmp(g_mode, "custom", 6) != 0) {
+            g_speed = s;
+        }
+    }
+
+    xSemaphoreGive(stripes_mutex);
+    free(q);
+
+    httpd_resp_set_type(req, "text/plain");
+    return httpd_resp_sendstr(req, "OK");
+}
+
 /* /api/set_custom used by your "Apply Custom" button (this will only update per-stripe params) */
 static esp_err_t set_custom_get_handler(httpd_req_t *req) {
     // expects c0..c5 as query params or more complex values depending on your UI (we adapt to your UI)
@@ -379,7 +422,7 @@ static httpd_handle_t start_http_server(void) {
     httpd_register_uri_handler(server, &set_uri);
 
     // convenience route for the UI (GET) older code
-    httpd_uri_t set_get_uri = { .uri = "/api/set", .method = HTTP_GET, .handler = set_custom_get_handler };
+    httpd_uri_t set_get_uri = { .uri = "/api/set", .method = HTTP_GET, .handler = set_get_handler };
     httpd_register_uri_handler(server, &set_get_uri);
 
     httpd_uri_t set_custom_uri = { .uri = "/api/set_custom", .method = HTTP_GET, .handler = set_custom_get_handler };

@@ -352,11 +352,12 @@ document.addEventListener('DOMContentLoaded', ()=>{
   speedSlider.addEventListener('pointerdown', lockShort);
 
   /* change event sends update (but only if not custom mode) */
-  speedSlider.addEventListener('change', ()=>{
-    if (document.getElementById('modeSelect').value !== 'custom') {
-      sendSettings({ mode: document.getElementById('modeSelect').value, speed: speedSlider.value });
-    }
-  });
+speedSlider.addEventListener('change', ()=>{
+    const val = speedSlider.value;
+    fetch('/api/set?speed=' + val)
+        .then(()=> setTimeout(refreshStatus, 200))
+        .catch(e => console.warn('speed error', e));
+});
 
   // initial refresh
   refreshStatus();

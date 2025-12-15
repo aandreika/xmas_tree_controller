@@ -50,9 +50,9 @@ static const stripe_hw_t stripes_hw[NUM_STRIPES] = {
     { .gpio = 4,  .channel = LEDC_CHANNEL_0, .timer = LEDC_TIMER_0 },
     { .gpio = 16, .channel = LEDC_CHANNEL_1, .timer = LEDC_TIMER_0 },
     { .gpio = 17, .channel = LEDC_CHANNEL_2, .timer = LEDC_TIMER_0 },
-    { .gpio = 18, .channel = LEDC_CHANNEL_3, .timer = LEDC_TIMER_0 },
-    { .gpio = 19, .channel = LEDC_CHANNEL_4, .timer = LEDC_TIMER_0 },
-    { .gpio = 21, .channel = LEDC_CHANNEL_5, .timer = LEDC_TIMER_0 }
+    { .gpio = 5, .channel = LEDC_CHANNEL_3, .timer = LEDC_TIMER_0 },
+    { .gpio = 18, .channel = LEDC_CHANNEL_4, .timer = LEDC_TIMER_0 },
+    { .gpio = 19, .channel = LEDC_CHANNEL_5, .timer = LEDC_TIMER_0 }
 };
 
 typedef struct {

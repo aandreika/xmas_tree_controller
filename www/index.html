@@ -15,13 +15,13 @@
   --text: #eef8ff;
   --muted: #9fc2e6;
   
-  /* --- LED Colors --- */
-  --l1: #ff3b30; /* Red */
-  --l2: #ff9500; /* Orange */
-  --l3: #f6ff00; /* Yellow */
-  --l4: #4cd964; /* Green */
-  --l5: #007aff; /* Blue */
-  --l6: #af52de; /* Purple */
+  /* --- LED Colors (Added star color) --- */
+  --star: #fff9c4; /* Warm White Star */
+  --l1: #4cd964; /* Green */
+  --l2: #ff3b30; /* Red */
+  --l3: #007aff; /* Blue */
+  --l4: #ff9500; /* Orange */
+  --l5: #f6ff00; /* Yellow */
 }
 html,body { height:100%; margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; color:var(--text); }
 body {
@@ -39,7 +39,7 @@ body {
   z-index: 3; /* behind UI (UI has z-index:30) */
   width: 42vw;
   max-width: 520px;
-  opacity: 1;
+  opacity: 1; /* Tree is background element, keep it visible */
 }
 
 /* Triangles using borders; sizes make top<mid<bottom */
@@ -79,22 +79,73 @@ body {
   height: 14px;
   border-radius: 50%;
   opacity: 0.1; /* Default off/dim state */
-  /* REMOVED transition: opacity to allow immediate on/off switching */
 }
 
-/* Active state with Glow */
-.light.on {
+/* Comet Star Styling */
+.light.star-led {
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--star);
+  font-size: 48px; 
+  line-height: 1;
+  text-align: center;
+  /* CORRECTED: Positioned on the tip of the first triangle */
+  top: 0.5%; 
+  left: 50%;
+  transform: translateX(-50%);
+  width: auto; height: auto;
+}
+.light.star-led::after {
+  content: '★';
+  display: block;
+}
+
+/* Comet Tail */
+.light.star-led::before { 
+  content: '';
+  position: absolute;
+  top: 50%; 
+  left: 50%;
+  width: 100px;
+  height: 70px;
+  /* background: transparent !important; */
+  color: var(--star);
+  background: radial-gradient(ellipse at right, rgba(255,249,196,0.8) 0%, transparent 70%);
+  transform-origin: center right;
+  /* Positioned to trail the star slightly */
+  transform: translate(-90%, -50%) rotate(10deg); 
+  z-index: -1;
+  /* Base visibility for the tail (always visible but faint) */
+  opacity: 0.5; 
+  transition: opacity 0.3s;
+  pointer-events: none;
+  border-radius: 50%;
+  filter: blur(5px);
+}
+
+/* Star Glow & Tail Visibility */
+.light.star-led.on { 
+  opacity: 1;
+  text-shadow: 0 0 15px var(--star), 0 0 30px var(--star);
+  box-shadow: none; 
+}
+.light.star-led.on::before { 
+  opacity: 1; /* Fully visible tail when star is on (increased intensity) */
+}
+
+/* Normal LED Active state */
+.light.on:not(.star-led) {
   opacity: 1;
   box-shadow: 0 0 8px currentColor, 0 0 16px currentColor;
 }
 
-/* Colors */
-.light.c1 { background-color: var(--l1); color: var(--l1); top: 18%; left: 52%; } /* Top tip */
-.light.c2 { background-color: var(--l2); color: var(--l2); top: 32%; left: 43%; } /* Top left */
-.light.c3 { background-color: var(--l3); color: var(--l3); top: 40%; left: 56%; } /* Mid right */
-.light.c4 { background-color: var(--l4); color: var(--l4); top: 54%; left: 41%; } /* Mid left */
-.light.c5 { background-color: var(--l5); color: var(--l5); top: 62%; left: 61%; } /* Bot right */
-.light.c6 { background-color: var(--l6); color: var(--l6); top: 75%; left: 45%; } /* Bot center */
+
+/* Positions for 5 Colored LEDs (Stripe 1-5) */
+.light.c1 { background-color: var(--l1); color: var(--l1); top: 20%; left: 44%; } /* Stripe 1 */
+.light.c2 { background-color: var(--l2); color: var(--l2); top: 38%; left: 54%; } /* Stripe 2 */
+.light.c3 { background-color: var(--l3); color: var(--l3); top: 48%; left: 38%; } /* Stripe 3 */
+.light.c4 { background-color: var(--l4); color: var(--l4); top: 64%; left: 58%; } /* Stripe 4 */
+.light.c5 { background-color: var(--l5); color: var(--l5); top: 74%; left: 34%; } /* Stripe 5 */
 
 /* --- UPDATED ANIMATIONS --- */
 
@@ -170,12 +221,13 @@ img.logo {
   100% { transform: translateX(0); }
 }
 
-/* Keep other styles unchanged (your UI) */
+/* UI Styles (Retained width reduction from prior step) */
 .ui {
   position: absolute;
   left: 20px;
   top: 20px;
-  width: min(560px, 94vw);
+  /* Reduced max-width for a more compact panel (400px) */
+  width: min(400px, 94vw); 
   background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
   border-radius: 12px;
   padding: 16px;
@@ -187,14 +239,43 @@ h1 { margin:0 0 6px 0; font-size:20px; display:flex; align-items:center; gap:10p
 .row { display:flex; gap:8px; align-items:center; margin:8px 0; flex-wrap:wrap; }
 .controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 button { background:var(--accent); border:none; padding:8px 12px; border-radius:8px; cursor:pointer; color:#2b2b2b; font-weight:600; }
-label { min-width:70px; display:inline-block; }
-select, input[type="number"], input[type="range"] { padding:6px 8px; border-radius:6px; border:none; background: #ffffff; color: #14211e; font-weight:600; }
+label { display:inline-block; font-size: 14px; } /* Removed min-width, adjusted size */
+select, input[type="range"] { padding:6px 8px; border-radius:6px; border:none; background: #ffffff; color: #14211e; font-weight:600; }
 .small { font-size:13px; color: var(--muted); }
 .stripes { margin-top:8px; display:block; max-height: 60vh; overflow:auto; padding-right:6px; }
 .stripe { background: rgba(255,255,255,0.02); padding:10px; border-radius:8px; margin-bottom:8px; display:block; }
-.params { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
 .hidden { display:none !important; }
 .hint { margin-top:8px; font-size:12px; color:var(--muted); }
+
+/* Updated Input Styling for Custom Mode using CSS Grid */
+.params { 
+  display: grid;
+  /* 4 columns: Label, Input, Label, Input. max-content ensures labels take min space. */
+  grid-template-columns: max-content min-content max-content min-content;
+  gap: 8px 6px; 
+  align-items: center;
+  margin-top: 8px;
+  justify-content: start; 
+}
+
+/* Spacing between the two columns of controls */
+.params label:nth-of-type(2n) {
+  margin-left: 12px;
+}
+
+.params label {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-align: right;
+}
+.params input {
+  width: 44px; /* Reduced width for inputs */
+  padding: 4px;
+  text-align: center;
+  border: none; border-radius: 4px;
+  font-weight: 600;
+}
 </style>
 </head>
 <body>
@@ -205,12 +286,12 @@ select, input[type="number"], input[type="range"] { padding:6px 8px; border-radi
     <div class="trunk"></div>
     
     <div id="tree-lights">
-      <div class="light c1" data-i="0"></div>
-      <div class="light c2" data-i="1"></div>
-      <div class="light c3" data-i="2"></div>
-      <div class="light c4" data-i="3"></div>
-      <div class="light c5" data-i="4"></div>
-      <div class="light c6" data-i="5"></div>
+      <div class="light star-led" data-i="0"></div>
+      <div class="light c1" data-i="1"></div>
+      <div class="light c2" data-i="2"></div>
+      <div class="light c3" data-i="3"></div>
+      <div class="light c4" data-i="4"></div>
+      <div class="light c5" data-i="5"></div>
     </div>
   </div>
 
@@ -264,13 +345,17 @@ const localKeyPrefix = "xmas_custom_"; // prefix for localStorage keys
 
 function nowMs() { return Date.now(); }
 
-/* Build stripe controls (same structure as your original) */
-function makeStripeControls(i) {
+/* Build stripe controls with new names and grid layout */
+function makeStripeControls(i) { 
   const div = document.createElement('div');
   div.className = 'stripe';
   div.id = 'stripe'+i;
+  
+  // Naming: 0 -> Star, 1..5 -> Stripe N
+  const name = (i === 0) ? "Star" : `Stripe ${i}`;
+  
   div.innerHTML = `
-    <strong>Stripe ${i+1}</strong>
+    <strong>${name}</strong>
     <div style="display:flex; gap:8px; align-items:center; margin-top:6px;">
       <label>Mode:</label>
       <select class="mode">
@@ -281,11 +366,19 @@ function makeStripeControls(i) {
       </select>
       <div style="flex:1"></div>
     </div>
+    
     <div class="params hidden">
-      <label>Freq(Hz)</label><input type="number" class="freq" value="1" step="0.1" min="0.01" style="width:100px">
-      <label>Phase(deg)</label><input type="number" class="phase" value="0" min="0" max="360" style="width:100px">
-      <label>Duty(%)</label><input type="number" class="duty" value="50" min="0" max="100" style="width:100px">
-      <label>Max(%)</label><input type="number" class="maxb" value="100" min="0" max="100" style="width:100px">
+      <label>Frequency(Hz)</label>
+      <input type="number" class="freq" value="1" step="0.1" min="0.01">
+      
+      <label>Phase(deg)</label>
+      <input type="number" class="phase" value="0" min="0" max="360">
+      
+      <label>Duty cycle(%)</label>
+      <input type="number" class="duty" value="50" min="0" max="100">
+      
+      <label>Max brightness(%)</label>
+      <input type="number" class="maxb" value="100" min="0" max="100">
     </div>
   `;
 
@@ -319,7 +412,7 @@ function makeStripeControls(i) {
     saveLocal(i);
   });
 
-  // Save on any param change (Option A: auto-save on each change)
+  // Save on any param change
   div.querySelectorAll('.params input').forEach(inp=>{
     inp.addEventListener('input', ()=>{
       markDirty();
@@ -372,7 +465,6 @@ function gatherCustom() {
 
 /* Send settings to device (called only on Apply Custom or mode/speed change) */
 function sendSettings(payload) {
-  // payload is expected to be JSON with {mode, speed, custom}
   lastSentAt = nowMs();
   fetch('/api/set', {
     method: 'POST',
@@ -381,7 +473,6 @@ function sendSettings(payload) {
   }).then(r => r.text())
     .then(t => {
       lastSentAt = nowMs();
-      // clear dirty flags after successful apply
       if (payload.custom) {
         for (let i=0;i<NUM;i++) dirty[i] = false;
       }
@@ -391,7 +482,7 @@ function sendSettings(payload) {
 }
 
 /* UPDATED: Visual update using simple classes + WAAPI for custom */
-function updateLights(status) {
+function updateLights(status) { 
   const lights = document.querySelectorAll('.light');
   if (!lights.length) return;
 
@@ -399,21 +490,22 @@ function updateLights(status) {
   const spd = status.speed || 50;
   const isOn = status.global_on;
 
-  // Calculate duration logic roughly based on speed slider
-  // 100% -> very fast (0.1s), 1% -> very slow (3s)
   const baseDuration = (300 / Math.max(1, spd)) + 's'; 
 
   lights.forEach((l, i) => {
-    // 1. Clear previous JS-driven animations (Custom mode)
     l.getAnimations().forEach(anim => anim.cancel());
 
-    // 2. Reset Base Styling
-    l.className = `light c${i+1}`;
+    const isStar = i === 0;
+    // Set base class and specific color/star class
+    l.className = isStar ? 'light star-led' : `light c${i}`;
     l.style.animationDuration = baseDuration;
     l.style.opacity = ''; // reset inline
+    l.classList.remove('on'); // clear active class for re-evaluation
 
     if (!isOn) {
       l.style.opacity = 0.1;
+      // Ensure the star's tail is always visible even when global off
+      if (isStar) l.style.opacity = 0.5; // Star itself is dim/0.5 when off
       return;
     }
 
@@ -422,19 +514,18 @@ function updateLights(status) {
       l.classList.add('on');
     }
     else if (mode === 'blink_all') {
-      l.classList.add('anim-hard'); // Uses blinkHard (instant switch)
+      l.classList.add('on', 'anim-hard'); // Uses blinkHard (instant switch)
     }
     else if (mode === 'chase') {
-      l.classList.add('anim-hard', 'anim-chase');
-      // Chase speed scaling
+      l.classList.add('on', 'anim-hard', 'anim-chase');
       l.style.animationDuration = (200 / Math.max(1, spd)) + 's';
     }
     else if (mode === 'fade') {
-      l.classList.add('anim-fade'); // Uses fadeSmooth
+      l.classList.add('on', 'anim-fade'); // Uses fadeSmooth
       l.style.animationDuration = (500 / Math.max(1, spd)) + 's';
     }
     else if (mode === 'twinkle') {
-      l.classList.add('anim-twinkle');
+      l.classList.add('on', 'anim-twinkle');
       l.style.animationDuration = (250 / Math.max(1, spd)) + (Math.random()) + 's';
     }
     // 4. Handle Custom Mode (Precise Control via JS Animation)
@@ -442,13 +533,16 @@ function updateLights(status) {
       const c = status.custom[i];
       const maxB = (c.params.maxb !== undefined ? c.params.maxb : 100) / 100;
       
+      // Ensure star or normal light receives the 'on' class for custom animation effects
+      if (c.mode !== 'off') l.classList.add('on');
+
       if (c.mode === 'off') {
         l.style.opacity = 0.1;
+        l.classList.remove('on');
+        if (isStar) l.style.opacity = 0.5; // Star itself is dim/0.5
       } else if (c.mode === 'on') {
-        l.classList.add('on');
         l.style.opacity = maxB;
       } else if (c.mode === 'blink' || c.mode === 'glow') {
-        // Use Web Animations API to handle Duty Cycle, Phase, Freq, MaxB
         const freq = c.params.freq || 1;
         const duty = (c.params.duty !== undefined ? c.params.duty : 50) / 100;
         const phase = c.params.phase || 0;
@@ -456,33 +550,24 @@ function updateLights(status) {
         const period = 1000 / Math.max(0.01, freq); // ms
         const delay = -(phase / 360) * period; // negative delay shifts start time
 
-        // Construct Keyframes based on Duty Cycle
-        // For 'blink' we want hard switching. For 'glow' user might expect fade, 
-        // but user requested duty/maxb support. Let's do hard switching for blink, smooth for glow?
-        // User asked for "custom mode frequency and phase... but duty cycle... do not".
-        // Usually PWM implies hard switching for duty cycle.
-        
         const keyframes = [];
-        
+        // Star uses textShadow for glow effect, others use boxShadow
+        const shadow = isStar ? '0 0 15px var(--star)' : '0 0 8px currentColor'; 
+
         if (c.mode === 'blink') {
            // Hard Switch (PWM)
-           // 0 -> duty: ON (maxB)
-           // duty -> 1: OFF (0.1)
            keyframes.push(
-             { offset: 0, opacity: maxB, boxShadow: '0 0 8px currentColor' },
-             { offset: duty, opacity: maxB, boxShadow: '0 0 8px currentColor' }, 
-             { offset: duty + 0.001, opacity: 0.1, boxShadow: 'none' }, // tiny step for hard edge
-             { offset: 1, opacity: 0.1, boxShadow: 'none' }
+             { offset: 0, opacity: maxB, textShadow: shadow, boxShadow: shadow },
+             { offset: duty, opacity: maxB, textShadow: shadow, boxShadow: shadow }, 
+             { offset: duty + 0.001, opacity: 0.1, textShadow: 'none', boxShadow: 'none' }, // tiny step for hard edge
+             { offset: 1, opacity: 0.1, textShadow: 'none', boxShadow: 'none' }
            );
         } else {
-           // Glow: Triangle or Sine wave? 
-           // Standard "Glow" usually implies Sine. 
-           // But applying Duty Cycle to a sine wave is complex.
-           // Let's approximate Glow as a smooth blink respecting MaxB.
+           // Glow: Smooth fade, ignores duty cycle for smooth effect
            keyframes.push(
-             { offset: 0, opacity: 0.1, boxShadow: 'none' },
-             { offset: 0.5, opacity: maxB, boxShadow: '0 0 8px currentColor' },
-             { offset: 1, opacity: 0.1, boxShadow: 'none' }
+             { offset: 0, opacity: 0.1, textShadow: 'none', boxShadow: 'none' },
+             { offset: 0.5, opacity: maxB, textShadow: shadow, boxShadow: shadow },
+             { offset: 1, opacity: 0.1, textShadow: 'none', boxShadow: 'none' }
            );
         }
 
@@ -538,9 +623,12 @@ document.addEventListener('DOMContentLoaded', ()=>{
   /* change event sends update (but only if not custom mode) */
 speedSlider.addEventListener('change', ()=>{
     const val = speedSlider.value;
-    fetch('/api/set?speed=' + val)
-        .then(()=> setTimeout(refreshStatus, 200))
-        .catch(e => console.warn('speed error', e));
+    // only send speed update if not in custom mode, as speed is global for other modes
+    if (document.getElementById('modeSelect').value !== 'custom') {
+        fetch('/api/set?speed=' + val)
+            .then(()=> setTimeout(refreshStatus, 200))
+            .catch(e => console.warn('speed error', e));
+    }
 });
 
   // initial refresh
@@ -600,10 +688,7 @@ function refreshStatus() {
     .catch(e => { /* ignore transient errors */ });
 }
 
-/* SNOW: create flakes that fall vertically and sway via transform
-   NOTE: flakes are created once and left to CSS animation (no removal/recreate).
-   This prevents disappearance due to timing jitter caused by device load.
-*/
+/* SNOW: create flakes that fall vertically and sway via transform */
 (function createSnow(){
   const n = 40;
   for (let i=0;i<n;i++) {
@@ -620,7 +705,6 @@ function refreshStatus() {
     el.style.animationDuration = fallDuration + 's, ' + swayDuration + 's';
     el.innerText = '❆';
     document.body.appendChild(el);
-    // DO NOT remove or recreate flakes here; let CSS animation loop forever.
   }
 })();
 </script>

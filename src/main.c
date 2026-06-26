@@ -81,7 +81,7 @@ static float now_seconds(void) {
 /* PWM init and set */
 static void pwm_init(void) {
     ledc_timer_config_t timer = {
-        .speed_mode = LEDC_HIGH_SPEED_MODE,
+        .speed_mode = LEDC_LOW_SPEED_MODE,
         .duty_resolution = PWM_DUTY_RES_BITS,
         .timer_num = LEDC_TIMER_0,
         .freq_hz = PWM_FREQ_HZ,
@@ -94,24 +94,24 @@ static void pwm_init(void) {
             .channel = stripes_hw[i].channel,
             .duty = 0,
             .gpio_num = stripes_hw[i].gpio,
-            .speed_mode = LEDC_HIGH_SPEED_MODE,
+            .speed_mode = LEDC_LOW_SPEED_MODE,
             .hpoint = 0,
             .timer_sel = stripes_hw[i].timer
         };
         ESP_ERROR_CHECK(ledc_channel_config(&ch));
-        ESP_ERROR_CHECK(ledc_set_duty(LEDC_HIGH_SPEED_MODE, stripes_hw[i].channel, 0));
-        ESP_ERROR_CHECK(ledc_update_duty(LEDC_HIGH_SPEED_MODE, stripes_hw[i].channel));
+        ESP_ERROR_CHECK(ledc_set_duty(LEDC_LOW_SPEED_MODE, stripes_hw[i].channel, 0));
+        ESP_ERROR_CHECK(ledc_update_duty(LEDC_LOW_SPEED_MODE, stripes_hw[i].channel));
     }
 }
 
 static void pwm_write(int idx, uint32_t duty) {
     if (idx < 0 || idx >= NUM_STRIPES) return;
     if (duty > PWM_MAX) duty = PWM_MAX;
-    esp_err_t r = ledc_set_duty(LEDC_HIGH_SPEED_MODE, stripes_hw[idx].channel, duty);
+    esp_err_t r = ledc_set_duty(LEDC_LOW_SPEED_MODE, stripes_hw[idx].channel, duty);
     if (r != ESP_OK) {
         ESP_LOGW(TAG, "ledc_set_duty failed idx=%d err=%d", idx, r);
     } else {
-        ESP_ERROR_CHECK(ledc_update_duty(LEDC_HIGH_SPEED_MODE, stripes_hw[idx].channel));
+        ESP_ERROR_CHECK(ledc_update_duty(LEDC_LOW_SPEED_MODE, stripes_hw[idx].channel));
     }
 }
 

@@ -1,8 +1,10 @@
 #pragma once
 
 // WiFi credentials: set to your AP values
-#define WIFI_SSID  "SSId-IoT"
-#define WIFI_PASS  "EsseEsseIdIoTi"
+#define WIFI_SSID  "Netgear96"
+#define WIFI_PASS  "Brightvase764"
+// #define WIFI_SSID  "SSId-IoT"
+// #define WIFI_PASS  "EsseEsseIdIoTi"
 
 // Number of stripes
 #define NUM_STRIPES 6
